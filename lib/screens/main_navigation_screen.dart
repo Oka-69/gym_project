@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../data/exercise_recommendations.dart';
 import '../models/workout_day.dart';
 import '../models/workout_session.dart';
-import '../theme/theme_notifier.dart';
 import 'home_screen.dart';
 import 'main_workout_screen.dart';
 import 'progress_screen.dart';

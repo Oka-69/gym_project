@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 import '../models/workout_day.dart';
 import '../theme/theme_notifier.dart';
+import '../ai/ai_assistant_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final List<WorkoutDay> workouts;
@@ -66,6 +68,15 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _openAIAssistant() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AIAssistantScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -114,17 +125,21 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextStyle(color: mutedColor, fontSize: 15),
           ),
           const SizedBox(height: 24),
+
           ElevatedButton.icon(
             onPressed: _showCreateWorkoutDialog,
             icon: const Icon(Icons.add),
             label: const Text('Create Workout'),
           ),
+
           const SizedBox(height: 24),
+
           const Text(
             'Your workout plan',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
+
           ...List.generate(widget.workouts.length, (index) {
             final workout = widget.workouts[index];
             final isSelected = _selectedWorkoutIndex == index;
@@ -161,6 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             );
           }),
+
           if (_selectedWorkoutIndex != null &&
               _selectedWorkoutIndex! < widget.workouts.length) ...[
             const SizedBox(height: 8),
@@ -174,7 +190,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+
           const SizedBox(height: 24),
+
           Card(
             child: ListTile(
               leading: const Icon(Icons.insights),
@@ -184,6 +202,31 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: widget.onOpenProgress,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(16),
+              leading: CircleAvatar(
+                backgroundColor:
+                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                child: Icon(
+                  Icons.psychology_alt_rounded,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              title: const Text(
+                'AI Fitness Assistant',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: const Text(
+                'Get workout advice and exercise recommendations.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openAIAssistant,
             ),
           ),
         ],
