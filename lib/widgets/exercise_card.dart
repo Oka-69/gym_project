@@ -4,11 +4,13 @@ import '../models/exercise.dart';
 class ExerciseCard extends StatefulWidget {
   final Exercise exercise;
   final VoidCallback onSetCompleted;
+  final VoidCallback onDelete;
 
   const ExerciseCard({
     super.key,
     required this.exercise,
     required this.onSetCompleted,
+    required this.onDelete,
   });
 
   @override
@@ -179,11 +181,52 @@ class _ExerciseCardState extends State<ExerciseCard> {
                   ),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.info_outline,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                  onPressed: () => _showInstructionModal(context),
+  icon: Icon(
+    Icons.info_outline,
+    color: Theme.of(context).primaryColor,
+  ),
+  onPressed: () => _showInstructionModal(context),
+),
+IconButton(
+  icon: const Icon(
+    Icons.delete_outline,
+    color: Colors.redAccent,
+  ),
+  onPressed: () async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Exercise?'),
+        content: Text(
+          'Are you sure you want to remove ${widget.exercise.name}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true && mounted) {
+      widget.onDelete();
+    }
+  },
+),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  tooltip: 'Remove exercise',
+                  onPressed: widget.onDelete,
                 ),
               ],
             ),

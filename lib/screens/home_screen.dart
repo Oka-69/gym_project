@@ -27,46 +27,28 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int? _selectedWorkoutIndex;
 
-  Future<void> _showCreateWorkoutDialog() async {
-    final controller = TextEditingController();
+  
+Future<void> _showCreateWorkoutDialog() async {
+  final name = await showDialog<String>(
+    context: context,
+    builder: (context) => const _CreateWorkoutDialog(),
+  );
 
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Create Workout'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Enter workout name',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Create'),
-          ),
-        ],
-      ),
-    );
+  if (!mounted) return;
 
-    controller.dispose();
+  if (name != null && name.trim().isNotEmpty) {
+    final oldLength = widget.workouts.length;
 
-    if (name != null && name.trim().isNotEmpty) {
-      final oldLength = widget.workouts.length;
-      widget.onCreateWorkout(name);
+    widget.onCreateWorkout(name);
 
-      if (widget.workouts.length > oldLength) {
-        setState(() {
-          _selectedWorkoutIndex = widget.workouts.length - 1;
-        });
-      }
+    if (widget.workouts.length > oldLength) {
+      setState(() {
+        _selectedWorkoutIndex = widget.workouts.length - 1;
+      });
     }
   }
+}
+
 
   void _openAIAssistant() {
     Navigator.push(
@@ -231,6 +213,51 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CreateWorkoutDialog extends StatefulWidget {
+  const _CreateWorkoutDialog();
+
+  @override
+  State<_CreateWorkoutDialog> createState() =>
+      _CreateWorkoutDialogState();
+}
+
+class _CreateWorkoutDialogState
+    extends State<_CreateWorkoutDialog> {
+  final TextEditingController _controller =
+      TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Create Workout'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: 'Enter workout name',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: () =>
+              Navigator.pop(context, _controller.text),
+          child: const Text('Create'),
+        ),
+      ],
     );
   }
 }

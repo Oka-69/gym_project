@@ -181,42 +181,55 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
     return '$mins:$secs';
   }
 
-  void _openExerciseSelectorModal(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  
+void _openExerciseSelectorModal(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final messenger = ScaffoldMessenger.of(context);
+  final primaryColor = Theme.of(context).primaryColor;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) {
-        return ExerciseRecommendationSelector(
-          onExerciseSelected: (selectedExercise) {
-            setState(() {
-              _workoutProgram[_selectedDayIndex]
-                  .exercises
-                  .add(selectedExercise.clone());
-            });
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (context) {
+      return ExerciseRecommendationSelector(
+        onExerciseSelected: (selectedExercise) {
+          final workout = _workoutProgram[_selectedDayIndex];
+          final addedExercise = selectedExercise.clone();
 
-            Navigator.pop(context);
+          setState(() {
+            workout.exercises.add(addedExercise);
+          });
 
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Added ${selectedExercise.name} to '
-                  '${_workoutProgram[_selectedDayIndex].title}!',
-                ),
-                backgroundColor: Theme.of(context).primaryColor,
-                duration: const Duration(seconds: 2),
+          Navigator.pop(context);
+
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text('Added ${selectedExercise.name}!'),
+              backgroundColor: primaryColor,
+              duration: const Duration(seconds: 5),
+              action: SnackBarAction(
+                label: 'UNDO',
+                textColor: Colors.white,
+                onPressed: () {
+                  if (!mounted) return;
+
+                  setState(() {
+                    workout.exercises.remove(addedExercise);
+                  });
+                },
               ),
-            );
-          },
-        );
-      },
-    );
-  }
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
 
   @override
   void dispose() {
@@ -436,6 +449,11 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
                 final exercise = currentDay.exercises[exIndex];
 
                 return ExerciseCard(
+                  onDelete: () {
+                    setState(() {
+                      currentDay.exercises.remove(exercise);
+                    });
+                  },
                   exercise: exercise,
                   onSetCompleted: () {
                     _startRestTimer(exercise.name);

@@ -75,30 +75,47 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     });
   }
 
-  void _createWorkout(String name) {
-    if (name.trim().isEmpty) return;
+  
+void _createWorkout(String name) {
+  if (name.trim().isEmpty) return;
 
-    if (_workouts.any(
-      (workout) => workout.title.toLowerCase() == name.trim().toLowerCase(),
-    )) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('A workout with this name already exists.'),
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      _workouts.add(
-        WorkoutDay(
-          title: name.trim(),
-          subtitle: 'Custom Workout',
-          exercises: [],
-        ),
-      );
-    });
+  if (_workouts.any(
+    (workout) => workout.title.toLowerCase() == name.trim().toLowerCase(),
+  )) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('A workout with this name already exists.'),
+      ),
+    );
+    return;
   }
+
+  final newWorkout = WorkoutDay(
+    title: name.trim(),
+    subtitle: 'Custom Workout',
+    exercises: [],
+  );
+
+  setState(() {
+    _workouts.add(newWorkout);
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: const Text('Workout created successfully'),
+      duration: const Duration(seconds: 5),
+      action: SnackBarAction(
+        label: 'UNDO',
+        onPressed: () {
+          setState(() {
+            _workouts.remove(newWorkout);
+          });
+        },
+      ),
+    ),
+  );
+}
+
 
   Future<void> _deleteWorkout(int index) async {
     final confirmed = await showDialog<bool>(
