@@ -1,7 +1,8 @@
+// Mutable record for one planned set; the checkbox updates isCompleted.
 class ExerciseSet {
   int setNumber;
-  double weight;
-  int reps;
+  double? weight;
+  int? reps;
   bool isCompleted;
 
   ExerciseSet({

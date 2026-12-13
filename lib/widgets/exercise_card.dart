@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/exercise.dart';
 
 class ExerciseCard extends StatefulWidget {
@@ -18,141 +19,168 @@ class ExerciseCard extends StatefulWidget {
 }
 
 class _ExerciseCardState extends State<ExerciseCard> {
-  void _showInstructionModal(BuildContext context) {
+  Future<void> _showInstructionModal() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    showModalBottomSheet(
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.network(
-                      widget.exercise.imageUrl,
-                      width: 60,
-                      height: 60,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Container(
-                        width: 60,
-                        height: 60,
-                        color: Theme.of(context).primaryColor,
-                        child: const Icon(
-                          Icons.fitness_center,
-                          color: Colors.white,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _exerciseImage(60),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.exercise.name,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.exercise.name,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : Colors.black87,
-                          ),
+                      Text(
+                        widget.exercise.targetMuscle,
+                        style: TextStyle(
+                          color: isDark
+                              ? Colors.amberAccent
+                              : Colors.deepPurple,
+                          fontSize: 13,
                         ),
-                        Text(
-                          widget.exercise.targetMuscle,
-                          style: TextStyle(
-                            color: isDark
-                                ? Colors.amberAccent
-                                : Colors.deepPurple,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'How to Perform:',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.exercise.instructions,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: isDark ? Colors.grey : Colors.grey[700],
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).primaryColor,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    'Got it!',
-                    style: TextStyle(color: Colors.white),
+                      ),
+                    ],
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'How to Perform:',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87,
               ),
-            ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.exercise.instructions,
+              style: TextStyle(
+                fontSize: 14,
+                color: isDark ? Colors.grey : Colors.grey[700],
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Got it!'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete() async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Exercise?'),
+        content: Text('Remove ${widget.exercise.name} from this workout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
           ),
-        );
-      },
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true && mounted) {
+      widget.onDelete();
+    }
+  }
+
+  Widget _exerciseImage(double size) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.network(
+        widget.exercise.imageUrl,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: size,
+          height: size,
+          color: Theme.of(context).primaryColor,
+          child: const Icon(Icons.fitness_center, color: Colors.white),
+        ),
+      ),
+    );
+  }
+
+  Widget _setInput({
+    required String initialValue,
+    required String hint,
+    required TextInputType keyboardType,
+    required ValueChanged<String> onChanged,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return TextFormField(
+      initialValue: initialValue,
+      keyboardType: keyboardType,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+      decoration: InputDecoration(
+        hintText: hint,
+        isDense: true,
+        filled: true,
+        fillColor: isDark ? const Color(0xFF282834) : Colors.grey[100],
+        contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      onChanged: onChanged,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? Colors.grey[400] : Colors.grey[600];
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.network(
-                    widget.exercise.imageUrl,
-                    width: 50,
-                    height: 50,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        Container(
-                      width: 50,
-                      height: 50,
-                      color: Theme.of(context).primaryColor,
-                      child: const Icon(
-                        Icons.fitness_center,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
+                _exerciseImage(50),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -181,94 +209,51 @@ class _ExerciseCardState extends State<ExerciseCard> {
                   ),
                 ),
                 IconButton(
-  icon: Icon(
-    Icons.info_outline,
-    color: Theme.of(context).primaryColor,
-  ),
-  onPressed: () => _showInstructionModal(context),
-),
-IconButton(
-  icon: const Icon(
-    Icons.delete_outline,
-    color: Colors.redAccent,
-  ),
-  onPressed: () async {
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Exercise?'),
-        content: Text(
-          'Are you sure you want to remove ${widget.exercise.name}?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (shouldDelete == true && mounted) {
-      widget.onDelete();
-    }
-  },
-),
+                  tooltip: 'Exercise instructions',
+                  icon: Icon(
+                    Icons.info_outline,
+                    color: Theme.of(context).primaryColor,
+                  ),
+                  onPressed: _showInstructionModal,
+                ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline),
                   tooltip: 'Remove exercise',
-                  onPressed: widget.onDelete,
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  onPressed: _confirmDelete,
                 ),
               ],
             ),
             const SizedBox(height: 16),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    'SET',
-                    style: TextStyle(
-                      color: isDark ? Colors.grey : Colors.grey[600],
-                      fontSize: 12,
-                    ),
-                  ),
+                SizedBox(
+                  width: 38,
+                  child: Text('SET', style: TextStyle(color: muted)),
                 ),
                 Expanded(
+                  flex: 2,
                   child: Text(
-                    'KG',
-                    style: TextStyle(
-                      color: isDark ? Colors.grey : Colors.grey[600],
-                      fontSize: 12,
-                    ),
+                    'WEIGHT (KG)',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted, fontSize: 11),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
+                  flex: 2,
                   child: Text(
                     'REPS',
-                    style: TextStyle(
-                      color: isDark ? Colors.grey : Colors.grey[600],
-                      fontSize: 12,
-                    ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted, fontSize: 11),
                   ),
                 ),
+                const SizedBox(width: 8),
                 SizedBox(
                   width: 48,
                   child: Text(
                     'DONE',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: isDark ? Colors.grey : Colors.grey[600],
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: muted, fontSize: 11),
                   ),
                 ),
               ],
@@ -276,10 +261,11 @@ IconButton(
             Divider(color: isDark ? Colors.white10 : Colors.black12),
             ...widget.exercise.sets.map((setInfo) {
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
                   children: [
-                    Expanded(
+                    SizedBox(
+                      width: 38,
                       child: Text(
                         '#${setInfo.setNumber}',
                         style: TextStyle(
@@ -289,19 +275,35 @@ IconButton(
                       ),
                     ),
                     Expanded(
-                      child: Text(
-                        '${setInfo.weight} kg',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
+                      flex: 2,
+                      child: _setInput(
+                        initialValue: setInfo.weight?.toString() ?? '',
+                        hint: 'kg',
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
+                        onChanged: (value) {
+                          final weight = double.tryParse(value);
+                          setInfo.weight =
+                              weight != null && weight.isFinite && weight >= 0
+                              ? weight
+                              : null;
+                        },
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        '${setInfo.reps}',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black87,
-                        ),
+                      flex: 2,
+                      child: _setInput(
+                        initialValue: setInfo.reps?.toString() ?? '',
+                        hint: 'reps',
+                        keyboardType: TextInputType.number,
+                        onChanged: (value) {
+                          final reps = int.tryParse(value);
+                          setInfo.reps = reps != null && reps >= 0
+                              ? reps
+                              : null;
+                        },
                       ),
                     ),
                     SizedBox(
@@ -309,9 +311,9 @@ IconButton(
                       child: Checkbox(
                         activeColor: Theme.of(context).primaryColor,
                         value: setInfo.isCompleted,
-                        onChanged: (bool? val) {
+                        onChanged: (value) {
                           setState(() {
-                            setInfo.isCompleted = val ?? false;
+                            setInfo.isCompleted = value ?? false;
                           });
 
                           if (setInfo.isCompleted) {

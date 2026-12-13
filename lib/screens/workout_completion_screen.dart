@@ -7,6 +7,7 @@ class WorkoutCompletionScreen extends StatelessWidget {
   final int totalExercises;
   final int completedSets;
   final int totalSets;
+  final double totalVolumeKg;
   final VoidCallback onDone;
 
   const WorkoutCompletionScreen({
@@ -17,6 +18,7 @@ class WorkoutCompletionScreen extends StatelessWidget {
     required this.totalExercises,
     required this.completedSets,
     required this.totalSets,
+    required this.totalVolumeKg,
     required this.onDone,
   });
 
@@ -25,129 +27,141 @@ class WorkoutCompletionScreen extends StatelessWidget {
     final minutes = duration.inMinutes.remainder(60);
     final seconds = duration.inSeconds.remainder(60);
 
-    if (hours > 0) {
-      return '${hours}h ${minutes}m';
-    }
-
-    if (minutes > 0) {
-      return '${minutes}m ${seconds}s';
-    }
-
+    if (hours > 0) return '${hours}h ${minutes}m';
+    if (minutes > 0) return '${minutes}m ${seconds}s';
     return '${seconds}s';
+  }
+
+  String get formattedVolume {
+    return totalVolumeKg == totalVolumeKg.roundToDouble()
+        ? totalVolumeKg.toStringAsFixed(0)
+        : totalVolumeKg.toStringAsFixed(1);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.green.withValues(alpha: 0.13),
-                  border: Border.all(
-                    color: Colors.green.withValues(alpha: 0.5),
-                    width: 2,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: Colors.green,
-                  size: 72,
-                ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 48,
               ),
-              const SizedBox(height: 28),
-              const Text(
-                'WORKOUT COMPLETED!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Great work. You showed up and put in the effort.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
-                  fontSize: 15,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                workoutName,
-                style: TextStyle(
-                  color: primary,
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 36),
-              Row(
-                children: [
-                  Expanded(
-                    child: _summaryCard(
-                      context,
-                      icon: Icons.timer_outlined,
-                      label: 'DURATION',
-                      value: formattedDuration,
+              child: IntrinsicHeight(
+                child: Column(
+                  children: [
+                    const Spacer(),
+                    Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.green.withValues(alpha: 0.13),
+                        border: Border.all(
+                          color: Colors.green.withValues(alpha: 0.5),
+                          width: 2,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: Colors.green,
+                        size: 68,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _summaryCard(
-                      context,
-                      icon: Icons.fitness_center,
-                      label: 'EXERCISES',
-                      value: '$completedExercises / $totalExercises',
+                    const SizedBox(height: 24),
+                    const Text(
+                      'WORKOUT COMPLETED!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _summaryCard(
-                context,
-                icon: Icons.check_circle_outline,
-                label: 'SETS COMPLETED',
-                value: '$completedSets / $totalSets',
-                fullWidth: true,
-              ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton.icon(
-                  onPressed: onDone,
-                  icon: const Icon(Icons.home_rounded),
-                  label: const Text(
-                    'Back to Home',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 8),
+                    Text(
+                      workoutName,
+                      style: TextStyle(
+                        color: primary,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                    const SizedBox(height: 28),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _summaryCard(
+                            context,
+                            icon: Icons.timer_outlined,
+                            label: 'DURATION',
+                            value: formattedDuration,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _summaryCard(
+                            context,
+                            icon: Icons.fitness_center,
+                            label: 'EXERCISES',
+                            value: '$completedExercises / $totalExercises',
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _summaryCard(
+                            context,
+                            icon: Icons.check_circle_outline,
+                            label: 'SETS COMPLETED',
+                            value: '$completedSets / $totalSets',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _summaryCard(
+                            context,
+                            icon: Icons.scale_outlined,
+                            label: 'TOTAL VOLUME',
+                            value: '$formattedVolume kg',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: ElevatedButton.icon(
+                        onPressed: onDone,
+                        icon: const Icon(Icons.home_rounded),
+                        label: const Text(
+                          'Back to Home',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-            ],
+            ),
           ),
         ),
       ),
@@ -159,28 +173,20 @@ class WorkoutCompletionScreen extends StatelessWidget {
     required IconData icon,
     required String label,
     required String value,
-    bool fullWidth = false,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      width: fullWidth ? double.infinity : null,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E24) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black12,
-        ),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: Theme.of(context).colorScheme.primary,
-            size: 28,
-          ),
-          const SizedBox(width: 14),
+          Icon(icon, color: Theme.of(context).colorScheme.primary, size: 24),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,17 +194,19 @@ class WorkoutCompletionScreen extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1,
+                    fontSize: 10,
+                    letterSpacing: 0.5,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.grey[400] : Colors.grey[600],
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Text(
                   value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

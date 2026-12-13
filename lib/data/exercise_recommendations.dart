@@ -1,5 +1,7 @@
 import '../models/exercise.dart';
 
+// Local exercise catalogue grouped by the filter categories in the selector.
+// Each catalogue entry starts without sets; Exercise.clone() adds workout sets.
 final Map<String, List<Exercise>> exerciseRecommendations = {
   'Chest': [
     Exercise(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/exercise_recommendations.dart';
 import '../models/exercise.dart';
 
+// Bottom-sheet picker that returns a chosen catalogue exercise to its parent.
 class ExerciseRecommendationSelector extends StatefulWidget {
   final Function(Exercise) onExerciseSelected;
 
@@ -26,6 +27,7 @@ class _ExerciseRecommendationSelectorState
     final availableMuscles = exerciseRecommendations.keys.toList();
     final rawList = exerciseRecommendations[_selectedMuscleGroup] ?? [];
 
+    // Search is limited to the selected muscle group and matches name or muscle.
     final filteredList = rawList.where((ex) {
       final query = _searchQuery.toLowerCase();
       return ex.name.toLowerCase().contains(query) ||
@@ -119,6 +121,7 @@ class _ExerciseRecommendationSelectorState
                       backgroundColor:
                           isDark ? const Color(0xFF282834) : Colors.grey[200],
                       onSelected: (selected) {
+                        // Selecting a category changes which catalogue list is shown.
                         setState(() {
                           _selectedMuscleGroup = muscle;
                         });

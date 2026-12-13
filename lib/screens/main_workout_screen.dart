@@ -7,6 +7,7 @@ import '../widgets/exercise_card.dart';
 import '../widgets/exercise_recommendation_selector.dart';
 import 'workout_completion_screen.dart';
 
+// Shows one selected plan and reports a completed session back to its parent.
 class MainWorkoutScreen extends StatefulWidget {
   final List<WorkoutDay> workouts;
   final int initialDayIndex;
@@ -26,6 +27,7 @@ class MainWorkoutScreen extends StatefulWidget {
 }
 
 class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
+  // The chosen workout day and timer state drive the visible workout UI.
   int _selectedDayIndex = 0;
   late List<WorkoutDay> _workoutProgram;
 
@@ -51,11 +53,14 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
   @override
   void initState() {
     super.initState();
+    // Keep the supplied plans so exercise changes are reflected in the parent.
     _workoutProgram = widget.workouts;
     _selectedDayIndex = widget.initialDayIndex;
+    // This stopwatch measures the whole workout, unlike the rest countdown.
     _workoutStopwatch.start();
   }
 
+  // Restart the rest countdown whenever a set is completed.
   void _startRestTimer(String exerciseName) {
     _restTimer?.cancel();
 
@@ -125,36 +130,30 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
     _restTimer?.cancel();
     _workoutStopwatch.stop();
 
-    // Only count the workout currently selected.
+    // Only count the currently selected day, not every plan passed to this page.
     final currentWorkout = _workoutProgram[_selectedDayIndex];
     final exercises = currentWorkout.exercises;
-
-    final completedSets = exercises
-        .expand((exercise) => exercise.sets)
-        .where((set) => set.isCompleted)
-        .length;
-
-    final totalSets = exercises.fold<int>(
-      0,
-      (total, exercise) => total + exercise.sets.length,
-    );
-
-    final completedExercises = exercises.where((exercise) {
-      return exercise.sets.isNotEmpty &&
-          exercise.sets.every((set) => set.isCompleted);
-    }).length;
 
     final session = WorkoutSession(
       workoutName: currentWorkout.title,
       completedAt: DateTime.now(),
       duration: _workoutStopwatch.elapsed,
-      completedExercises: completedExercises,
-      totalExercises: exercises.length,
-      completedSets: completedSets,
-      totalSets: totalSets,
+      exerciseResults: exercises.map((exercise) {
+        return WorkoutExerciseResult(
+          exerciseName: exercise.name,
+          sets: exercise.sets.map((set) {
+            return WorkoutSetResult(
+              setNumber: set.setNumber,
+              weight: set.weight,
+              reps: set.reps,
+              isCompleted: set.isCompleted,
+            );
+          }).toList(),
+        );
+      }).toList(),
     );
 
-    // Save this workout in the Progress screen.
+    // The parent stores this summary for the Progress screen.
     widget.onWorkoutFinished(session);
 
     Navigator.of(context).push(
@@ -166,6 +165,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
           totalExercises: session.totalExercises,
           completedSets: session.completedSets,
           totalSets: session.totalSets,
+          totalVolumeKg: session.totalVolumeKg,
           onDone: () {
             Navigator.of(context).pop();
             widget.onExit();
@@ -181,55 +181,57 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
     return '$mins:$secs';
   }
 
-  
-void _openExerciseSelectorModal(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  final messenger = ScaffoldMessenger.of(context);
-  final primaryColor = Theme.of(context).primaryColor;
+  void _openExerciseSelectorModal(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final messenger = ScaffoldMessenger.of(context);
+    final primaryColor = Theme.of(context).primaryColor;
 
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    builder: (context) {
-      return ExerciseRecommendationSelector(
-        onExerciseSelected: (selectedExercise) {
-          final workout = _workoutProgram[_selectedDayIndex];
-          final addedExercise = selectedExercise.clone();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return ExerciseRecommendationSelector(
+          onExerciseSelected: (selectedExercise) {
+            final workout = _workoutProgram[_selectedDayIndex];
+            // Add a fresh copy so workout sets can change independently.
+            final addedExercise = selectedExercise.clone();
 
-          setState(() {
-            workout.exercises.add(addedExercise);
-          });
+            setState(() {
+              workout.exercises.add(addedExercise);
+            });
 
-          Navigator.pop(context);
+            Navigator.pop(context);
 
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text('Added ${selectedExercise.name}!'),
-              backgroundColor: primaryColor,
-              duration: const Duration(seconds: 5),
-              action: SnackBarAction(
-                label: 'UNDO',
-                textColor: Colors.white,
-                onPressed: () {
-                  if (!mounted) return;
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text('Added ${selectedExercise.name}!'),
+                backgroundColor: primaryColor,
+                duration: const Duration(seconds: 5),
+                showCloseIcon: true,
+                closeIconColor: Colors.white,
+                action: SnackBarAction(
+                  label: 'UNDO',
+                  textColor: Colors.white,
+                  onPressed: () {
+                    if (!mounted) return;
 
-                  setState(() {
-                    workout.exercises.remove(addedExercise);
-                  });
-                },
+                    // Remove only the exact copy added by this selection.
+                    setState(() {
+                      workout.exercises.remove(addedExercise);
+                    });
+                  },
+                ),
               ),
-            ),
-          );
-        },
-      );
-    },
-  );
-}
-
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   void dispose() {

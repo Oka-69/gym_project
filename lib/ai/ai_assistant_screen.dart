@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 
+// Chat interface. Messages are currently kept locally; AIService is not wired
+// into this screen yet.
 class AIAssistantScreen extends StatefulWidget {
   const AIAssistantScreen({super.key});
 
@@ -15,6 +17,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
   final List<Map<String, String>> _messages = [];
   bool _isLoading = false;
 
+  // Add a non-empty user message to the local chat and reset the input field.
   void _sendMessage() {
     final message = _messageController.text.trim();
 
@@ -32,6 +35,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
 
   @override
   void dispose() {
+    // Controllers own resources and must be released when this screen closes.
     _messageController.dispose();
     super.dispose();
   }
@@ -64,7 +68,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                     itemCount: _messages.length + (_isLoading ? 1 : 0),
                     itemBuilder: (context, index) {
 
-  // Show loading spinner
+  // The extra list item is reserved for a loading indicator if loading is used.
   if (index == _messages.length) {
     return const Align(
       alignment: Alignment.centerLeft,
@@ -75,7 +79,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     );
   }
 
-  // Show normal chat message
+  // Place the current user's messages on the right and other senders on the left.
   final message = _messages[index];
   final isUser = message['sender'] == 'user';
 

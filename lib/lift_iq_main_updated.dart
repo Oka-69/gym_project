@@ -1,4 +1,5 @@
 
+// Older monolithic copy; the running app uses the modular lib/main.dart entry.
 import 'dart:async';
 import 'package:flutter/material.dart';
 

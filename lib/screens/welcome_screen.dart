@@ -13,9 +13,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   void initState() {
     super.initState();
+    // Automatically move past the splash screen after its short display time.
     Timer(const Duration(seconds: 4), _showMainScreen);
   }
 
+  // Replace this route so Back does not return to the welcome screen.
   void _showMainScreen() {
     if (!mounted) return;
 

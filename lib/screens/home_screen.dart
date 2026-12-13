@@ -4,6 +4,7 @@ import '../models/workout_day.dart';
 import '../theme/theme_notifier.dart';
 import '../ai/ai_assistant_screen.dart';
 
+// Displays the user's workout plans and forwards their choices to the parent.
 class HomeScreen extends StatefulWidget {
   final List<WorkoutDay> workouts;
   final ValueChanged<int> onStartWorkout;
@@ -27,7 +28,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int? _selectedWorkoutIndex;
 
-  
+  // Ask the parent to create the plan, then select it if it was added.
 Future<void> _showCreateWorkoutDialog() async {
   final name = await showDialog<String>(
     context: context,
@@ -232,6 +233,7 @@ class _CreateWorkoutDialogState
 
   @override
   void dispose() {
+    // The dialog owns this controller, so release it when the dialog closes.
     _controller.dispose();
     super.dispose();
   }

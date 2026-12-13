@@ -6,6 +6,7 @@ import 'home_screen.dart';
 import 'main_workout_screen.dart';
 import 'progress_screen.dart';
 
+// Parent screen that owns app-wide workout state and switches between sections.
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
@@ -55,6 +56,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ),
   ];
 
+  // Keep the newest completed session at the beginning of the history list.
   void _recordWorkout(WorkoutSession session) {
     setState(() {
       _completedWorkouts.insert(0, session);
@@ -75,7 +77,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     });
   }
 
-  
+  // Validate the name before adding a new in-memory workout plan.
 void _createWorkout(String name) {
   if (name.trim().isEmpty) return;
 
@@ -104,20 +106,13 @@ void _createWorkout(String name) {
     SnackBar(
       content: const Text('Workout created successfully'),
       duration: const Duration(seconds: 5),
-      action: SnackBarAction(
-        label: 'UNDO',
-        onPressed: () {
-          setState(() {
-            _workouts.remove(newWorkout);
-          });
-        },
-      ),
     ),
   );
 }
 
 
   Future<void> _deleteWorkout(int index) async {
+    // Confirm destructive actions before changing the shared workout list.
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -159,6 +154,8 @@ void _createWorkout(String name) {
 
   @override
   Widget build(BuildContext context) {
+    // The workout replaces the tab layout while active; otherwise IndexedStack
+    // keeps Home and Progress alive as the selected tab changes.
     return Scaffold(
       body: _showingWorkout
           ? MainWorkoutScreen(

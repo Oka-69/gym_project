@@ -1,4 +1,4 @@
 import 'package:flutter/material.dart';
 
-// Global theme notifier shared by the app screens.
+// Shared theme state: changing its value updates MaterialApp and its screens.
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.dark);

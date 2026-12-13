@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/theme_notifier.dart';
 
+// Flutter starts here and hands control to the root application widget.
 void main() {
   runApp(const GymRoutineApp());
 }
@@ -11,6 +12,7 @@ class GymRoutineApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild MaterialApp whenever a theme toggle changes the shared notifier.
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeNotifier,
       builder: (context, currentMode, child) {

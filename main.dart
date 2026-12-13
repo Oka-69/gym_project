@@ -1,3 +1,4 @@
+// Older monolithic copy; Flutter's app entry point is lib/main.dart.
 import 'dart:async';
 import 'package:flutter/material.dart';
 
