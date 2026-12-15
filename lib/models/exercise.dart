@@ -24,11 +24,18 @@ class Exercise {
       targetMuscle: targetMuscle,
       imageUrl: imageUrl,
       instructions: instructions,
-      sets: [
-        ExerciseSet(setNumber: 1, weight: null, reps: null),
-        ExerciseSet(setNumber: 2, weight: null, reps: null),
-        ExerciseSet(setNumber: 3, weight: null, reps: null),
-      ],
+      sets: [ExerciseSet(setNumber: 1, weight: null, reps: null)],
+    );
+  }
+
+  void addSet() {
+    final highestSetNumber = sets.fold<int>(
+      0,
+      (highest, set) => set.setNumber > highest ? set.setNumber : highest,
+    );
+
+    sets.add(
+      ExerciseSet(setNumber: highestSetNumber + 1, weight: null, reps: null),
     );
   }
 }

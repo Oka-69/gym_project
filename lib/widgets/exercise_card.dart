@@ -19,6 +19,10 @@ class ExerciseCard extends StatefulWidget {
 }
 
 class _ExerciseCardState extends State<ExerciseCard> {
+  void _addSet() {
+    setState(widget.exercise.addSet);
+  }
+
   Future<void> _showInstructionModal() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -260,8 +264,16 @@ class _ExerciseCardState extends State<ExerciseCard> {
             ),
             Divider(color: isDark ? Colors.white10 : Colors.black12),
             ...widget.exercise.sets.map((setInfo) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+              return AnimatedContainer(
+                key: ValueKey('exercise-set-row-${setInfo.setNumber}'),
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                decoration: BoxDecoration(
+                  color: setInfo.isCompleted
+                      ? Colors.green.withValues(alpha: 0.12)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 child: Row(
                   children: [
                     SizedBox(
@@ -309,7 +321,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
                     SizedBox(
                       width: 48,
                       child: Checkbox(
-                        activeColor: Theme.of(context).primaryColor,
+                        activeColor: Colors.green,
+                        checkColor: Colors.white,
                         value: setInfo.isCompleted,
                         onChanged: (value) {
                           setState(() {
@@ -326,6 +339,14 @@ class _ExerciseCardState extends State<ExerciseCard> {
                 ),
               );
             }),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _addSet,
+                icon: const Icon(Icons.add),
+                label: const Text('Add Set'),
+              ),
+            ),
           ],
         ),
       ),
