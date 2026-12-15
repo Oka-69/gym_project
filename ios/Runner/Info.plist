@@ -16,6 +16,8 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>gym_project</string>
+	<key>NSCameraUsageDescription</key>
+	<string>LiftIQ uses the camera to take progress photos.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

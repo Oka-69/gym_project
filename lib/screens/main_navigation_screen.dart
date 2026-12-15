@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+
 import '../data/exercise_recommendations.dart';
 import '../models/workout_day.dart';
 import '../models/workout_session.dart';
 import 'home_screen.dart';
 import 'main_workout_screen.dart';
 import 'progress_screen.dart';
+import '../progress_photo_screen.dart';
 
 // Parent screen that owns app-wide workout state and switches between sections.
 class MainNavigationScreen extends StatefulWidget {
@@ -155,7 +157,7 @@ void _createWorkout(String name) {
   @override
   Widget build(BuildContext context) {
     // The workout replaces the tab layout while active; otherwise IndexedStack
-    // keeps Home and Progress alive as the selected tab changes.
+    // keeps the app sections alive as the selected tab changes.
     return Scaffold(
       body: _showingWorkout
           ? MainWorkoutScreen(
@@ -178,6 +180,7 @@ void _createWorkout(String name) {
                 ProgressScreen(
                   completedWorkouts: _completedWorkouts,
                 ),
+                const ProgressPhotoScreen(),
               ],
             ),
       bottomNavigationBar: _showingWorkout
@@ -197,6 +200,11 @@ void _createWorkout(String name) {
                   icon: Icon(Icons.insights_outlined),
                   selectedIcon: Icon(Icons.insights),
                   label: 'Progress',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.photo_library_outlined),
+                  selectedIcon: Icon(Icons.photo_library),
+                  label: 'Photos',
                 ),
               ],
             ),
