@@ -21,9 +21,19 @@ class _ProgressPhotoScreenState extends State<ProgressPhotoScreen> {
   }
 
   Future<void> loadPhotos() async {
-    final result = await PhotoDb.all();
-    if (mounted) {
-      setState(() => photos = result);
+    try {
+      final result = await PhotoDb.all();
+      if (mounted) {
+        setState(() => photos = result);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Could not load progress photos: $error\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load your photos. Please try again.'),
+        ),
+      );
     }
   }
 
@@ -32,7 +42,8 @@ class _ProgressPhotoScreenState extends State<ProgressPhotoScreen> {
       context,
       MaterialPageRoute(builder: (_) => const CameraScreen()),
     );
-    loadPhotos();
+    if (!mounted) return;
+    await loadPhotos();
   }
 
   Future<void> deletePhoto(ProgressPhoto photo) async {
@@ -59,11 +70,14 @@ class _ProgressPhotoScreenState extends State<ProgressPhotoScreen> {
     try {
       await PhotoDb.delete(photo);
       await loadPhotos();
-    } catch (error) {
+    } catch (error, stackTrace) {
+      debugPrint('Could not delete progress photo: $error\n$stackTrace');
       await loadPhotos();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not complete photo deletion: $error')),
+        const SnackBar(
+          content: Text('Could not delete that photo. Please try again.'),
+        ),
       );
     }
   }

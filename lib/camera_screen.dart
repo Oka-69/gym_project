@@ -10,6 +10,16 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'compare_screen.dart';
 import 'photo_db.dart';
 
+bool isCameraLevel(AccelerometerEvent event) {
+  const maxSideTilt = 0.8;
+  const maxFrontTilt = 1.2;
+  const minVerticalAcceleration = 8.5;
+
+  return event.x.abs() < maxSideTilt &&
+      event.z.abs() < maxFrontTilt &&
+      event.y.abs() > minVerticalAcceleration;
+}
+
 class CameraScreen extends StatefulWidget {
   const CameraScreen({super.key});
 
@@ -22,11 +32,9 @@ class _CameraScreenState extends State<CameraScreen> {
   StreamSubscription<AccelerometerEvent>? subscription;
   ProgressPhoto? lastPhoto;
   bool isLevel = false;
+  bool isTiltSensorAvailable = true;
   bool isBusy = false;
   String? error;
-
-  static const double maxSideTilt = 0.8;
-  static const double maxFrontTilt = 1.2;
 
   @override
   void initState() {
@@ -53,19 +61,27 @@ class _CameraScreenState extends State<CameraScreen> {
       await cameraController.initialize();
 
       List<ProgressPhoto> photos = [];
+      String? photoLoadError;
       try {
         photos = await PhotoDb.all();
-      } catch (_) {
-        // A database problem must not prevent the camera from opening.
-        photos = [];
+      } catch (error) {
+        photoLoadError = error.toString();
       }
-      subscription = accelerometerEventStream().listen((event) {
-        final level =
-            event.x.abs() < maxSideTilt && event.y.abs() < maxFrontTilt;
-        if (level != isLevel && mounted) {
-          setState(() => isLevel = level);
-        }
-      });
+      subscription = accelerometerEventStream().listen(
+        (event) {
+          final level = isCameraLevel(event);
+          if (level != isLevel && mounted) {
+            setState(() => isLevel = level);
+          }
+        },
+        onError: (Object error) {
+          if (!mounted) return;
+          setState(() {
+            isTiltSensorAvailable = false;
+            isLevel = true;
+          });
+        },
+      );
 
       if (!mounted) {
         await cameraController.dispose();
@@ -76,6 +92,13 @@ class _CameraScreenState extends State<CameraScreen> {
         controller = cameraController;
         lastPhoto = photos.isNotEmpty ? photos.first : null;
       });
+      if (photoLoadError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not load previous photos: $photoLoadError'),
+          ),
+        );
+      }
     } catch (e) {
       await cameraController?.dispose();
       if (mounted) {
@@ -154,7 +177,10 @@ class _CameraScreenState extends State<CameraScreen> {
             ? const Center(child: CircularProgressIndicator())
             : Column(
                 children: [
-                  TiltBanner(isLevel: isLevel),
+                  TiltBanner(
+                    isLevel: isLevel,
+                    sensorAvailable: isTiltSensorAvailable,
+                  ),
                   Expanded(
                     child: Center(
                       child: AspectRatio(
@@ -178,7 +204,7 @@ class _CameraScreenState extends State<CameraScreen> {
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: CaptureButton(
-                      enabled: isLevel && !isBusy,
+                      enabled: (isLevel || !isTiltSensorAvailable) && !isBusy,
                       busy: isBusy,
                       onPressed: capturePhoto,
                     ),
@@ -192,17 +218,28 @@ class _CameraScreenState extends State<CameraScreen> {
 
 class TiltBanner extends StatelessWidget {
   final bool isLevel;
+  final bool sensorAvailable;
 
-  const TiltBanner({super.key, required this.isLevel});
+  const TiltBanner({
+    super.key,
+    required this.isLevel,
+    this.sensorAvailable = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      color: isLevel ? Colors.green.shade700 : Colors.red.shade700,
+      color: !sensorAvailable
+          ? Colors.orange.shade700
+          : isLevel
+          ? Colors.green.shade700
+          : Colors.red.shade700,
       child: Text(
-        isLevel
+        !sensorAvailable
+            ? 'Tilt sensor unavailable - Ready to take a photo!'
+            : isLevel
             ? 'Phone is level - Ready to take a photo!'
             : 'Phone is tilted - Adjust your position.',
         textAlign: TextAlign.center,

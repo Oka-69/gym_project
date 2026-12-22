@@ -19,6 +19,7 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
   bool _showingWorkout = false;
+  bool _hasOpenedPhotos = false;
   int _selectedWorkoutIndex = 0;
 
   final List<WorkoutSession> _completedWorkouts = [];
@@ -52,9 +53,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     WorkoutDay(
       title: 'Lower B',
       subtitle: 'Legs & Calves Focus',
-      exercises: [
-        exerciseRecommendations['Legs']![2].clone(),
-      ],
+      exercises: [exerciseRecommendations['Legs']![2].clone()],
     ),
   ];
 
@@ -80,38 +79,37 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   // Validate the name before adding a new in-memory workout plan.
-void _createWorkout(String name) {
-  if (name.trim().isEmpty) return;
+  void _createWorkout(String name) {
+    if (name.trim().isEmpty) return;
 
-  if (_workouts.any(
-    (workout) => workout.title.toLowerCase() == name.trim().toLowerCase(),
-  )) {
+    if (_workouts.any(
+      (workout) => workout.title.toLowerCase() == name.trim().toLowerCase(),
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A workout with this name already exists.'),
+        ),
+      );
+      return;
+    }
+
+    final newWorkout = WorkoutDay(
+      title: name.trim(),
+      subtitle: 'Custom Workout',
+      exercises: [],
+    );
+
+    setState(() {
+      _workouts.add(newWorkout);
+    });
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('A workout with this name already exists.'),
+      SnackBar(
+        content: const Text('Workout created successfully'),
+        duration: const Duration(seconds: 5),
       ),
     );
-    return;
   }
-
-  final newWorkout = WorkoutDay(
-    title: name.trim(),
-    subtitle: 'Custom Workout',
-    exercises: [],
-  );
-
-  setState(() {
-    _workouts.add(newWorkout);
-  });
-
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: const Text('Workout created successfully'),
-      duration: const Duration(seconds: 5),
-    ),
-  );
-}
-
 
   Future<void> _deleteWorkout(int index) async {
     // Confirm destructive actions before changing the shared workout list.
@@ -129,10 +127,7 @@ void _createWorkout(String name) {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -177,10 +172,10 @@ void _createWorkout(String name) {
                   onDeleteWorkout: _deleteWorkout,
                   onOpenProgress: _openProgress,
                 ),
-                ProgressScreen(
-                  completedWorkouts: _completedWorkouts,
-                ),
-                const ProgressPhotoScreen(),
+                ProgressScreen(completedWorkouts: _completedWorkouts),
+                _hasOpenedPhotos
+                    ? const ProgressPhotoScreen()
+                    : const SizedBox.shrink(),
               ],
             ),
       bottomNavigationBar: _showingWorkout
@@ -188,7 +183,10 @@ void _createWorkout(String name) {
           : NavigationBar(
               selectedIndex: _selectedIndex,
               onDestinationSelected: (index) {
-                setState(() => _selectedIndex = index);
+                setState(() {
+                  _selectedIndex = index;
+                  if (index == 2) _hasOpenedPhotos = true;
+                });
               },
               destinations: const [
                 NavigationDestination(

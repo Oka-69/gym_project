@@ -5,6 +5,7 @@ import '../models/workout_session.dart';
 import '../theme/theme_notifier.dart';
 import '../widgets/exercise_card.dart';
 import '../widgets/exercise_recommendation_selector.dart';
+import '../widgets/rest_timer_controls.dart';
 import 'workout_completion_screen.dart';
 
 // Shows one selected plan and reports a completed session back to its parent.
@@ -485,75 +486,16 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
                   top: Radius.circular(20),
                 ),
               ),
-              child: SafeArea(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.timer,
-                          color:
-                              isDark ? Colors.amberAccent : Colors.deepOrange,
-                          size: 28,
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Resting after $_activeExerciseName',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: isDark
-                                    ? Colors.grey
-                                    : Colors.grey[600],
-                              ),
-                            ),
-                            Text(
-                              _formatTimerText(_restSeconds),
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.amberAccent
-                                    : Colors.orange[800],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _restSeconds += 15;
-                            });
-                          },
-                          child: Text(
-                            '+15s',
-                            style: TextStyle(
-                              color: Theme.of(context).primaryColor,
-                            ),
-                          ),
-                        ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(context).primaryColor,
-                          ),
-                          onPressed: _stopTimer,
-                          child: const Text(
-                            'Skip Rest',
-                            style: TextStyle(color: Colors.white),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              child: RestTimerControls(
+                exerciseName: _activeExerciseName,
+                timerText: _formatTimerText(_restSeconds),
+                isDark: isDark,
+                onAdd15Seconds: () {
+                  setState(() {
+                    _restSeconds += 15;
+                  });
+                },
+                onSkipRest: _stopTimer,
               ),
             )
           : null,

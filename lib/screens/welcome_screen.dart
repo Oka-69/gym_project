@@ -1,5 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:gym_project/lib/auth_gate.dart';
+
+import '../config/supabase_config.dart';
 import 'main_navigation_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -25,7 +29,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 450),
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const MainNavigationScreen(),
+            SupabaseConfig.isConfigured
+            ? const AuthGate()
+            : const MainNavigationScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) =>
             FadeTransition(opacity: animation, child: child),
       ),

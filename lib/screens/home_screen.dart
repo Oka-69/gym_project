@@ -1,5 +1,6 @@
-
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/workout_day.dart';
 import '../theme/theme_notifier.dart';
 import '../ai/ai_assistant_screen.dart';
@@ -29,35 +30,42 @@ class _HomeScreenState extends State<HomeScreen> {
   int? _selectedWorkoutIndex;
 
   // Ask the parent to create the plan, then select it if it was added.
-Future<void> _showCreateWorkoutDialog() async {
-  final name = await showDialog<String>(
-    context: context,
-    builder: (context) => const _CreateWorkoutDialog(),
-  );
+  Future<void> _showCreateWorkoutDialog() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => const _CreateWorkoutDialog(),
+    );
 
-  if (!mounted) return;
+    if (!mounted) return;
 
-  if (name != null && name.trim().isNotEmpty) {
-    final oldLength = widget.workouts.length;
+    if (name != null && name.trim().isNotEmpty) {
+      final oldLength = widget.workouts.length;
 
-    widget.onCreateWorkout(name);
+      widget.onCreateWorkout(name);
 
-    if (widget.workouts.length > oldLength) {
-      setState(() {
-        _selectedWorkoutIndex = widget.workouts.length - 1;
-      });
+      if (widget.workouts.length > oldLength) {
+        setState(() {
+          _selectedWorkoutIndex = widget.workouts.length - 1;
+        });
+      }
     }
   }
-}
-
 
   void _openAIAssistant() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const AIAssistantScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const AIAssistantScreen()),
     );
+  }
+
+  Future<void> _signOut() async {
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    }
   }
 
   @override
@@ -79,9 +87,13 @@ Future<void> _showCreateWorkoutDialog() async {
               color: isDark ? Colors.amberAccent : Colors.deepPurple,
             ),
             onPressed: () {
-              themeNotifier.value =
-                  isDark ? ThemeMode.light : ThemeMode.dark;
+              themeNotifier.value = isDark ? ThemeMode.light : ThemeMode.dark;
             },
+          ),
+          IconButton(
+            tooltip: 'Sign Out',
+            icon: const Icon(Icons.logout),
+            onPressed: _signOut,
           ),
         ],
       ),
@@ -130,18 +142,14 @@ Future<void> _showCreateWorkoutDialog() async {
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               color: isSelected
-                  ? Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withValues(alpha: 0.15)
+                  ? Theme.of(context).colorScheme.primary
+                        .withValues(alpha: 0.15)
                   : null,
               child: ListTile(
                 onTap: () {
                   setState(() => _selectedWorkoutIndex = index);
                 },
-                leading: const CircleAvatar(
-                  child: Icon(Icons.fitness_center),
-                ),
+                leading: const CircleAvatar(child: Icon(Icons.fitness_center)),
                 title: Text(
                   workout.title,
                   style: const TextStyle(fontWeight: FontWeight.bold),
@@ -150,10 +158,7 @@ Future<void> _showCreateWorkoutDialog() async {
                   '${workout.subtitle} • ${workout.exercises.length} exercises',
                 ),
                 trailing: IconButton(
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.red,
-                  ),
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
                   onPressed: () => widget.onDeleteWorkout(index),
                 ),
               ),
@@ -166,8 +171,7 @@ Future<void> _showCreateWorkoutDialog() async {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () =>
-                    widget.onStartWorkout(_selectedWorkoutIndex!),
+                onPressed: () => widget.onStartWorkout(_selectedWorkoutIndex!),
                 icon: const Icon(Icons.play_arrow),
                 label: const Text('Start Workout'),
               ),
@@ -180,9 +184,7 @@ Future<void> _showCreateWorkoutDialog() async {
             child: ListTile(
               leading: const Icon(Icons.insights),
               title: const Text('Track your progress'),
-              subtitle: const Text(
-                'View your workout activity and stats.',
-              ),
+              subtitle: const Text('View your workout activity and stats.'),
               trailing: const Icon(Icons.chevron_right),
               onTap: widget.onOpenProgress,
             ),
@@ -194,8 +196,8 @@ Future<void> _showCreateWorkoutDialog() async {
             child: ListTile(
               contentPadding: const EdgeInsets.all(16),
               leading: CircleAvatar(
-                backgroundColor:
-                    Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                backgroundColor: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.15),
                 child: Icon(
                   Icons.psychology_alt_rounded,
                   color: Theme.of(context).colorScheme.primary,
@@ -222,14 +224,11 @@ class _CreateWorkoutDialog extends StatefulWidget {
   const _CreateWorkoutDialog();
 
   @override
-  State<_CreateWorkoutDialog> createState() =>
-      _CreateWorkoutDialogState();
+  State<_CreateWorkoutDialog> createState() => _CreateWorkoutDialogState();
 }
 
-class _CreateWorkoutDialogState
-    extends State<_CreateWorkoutDialog> {
-  final TextEditingController _controller =
-      TextEditingController();
+class _CreateWorkoutDialogState extends State<_CreateWorkoutDialog> {
+  final TextEditingController _controller = TextEditingController();
 
   @override
   void dispose() {
@@ -245,9 +244,7 @@ class _CreateWorkoutDialogState
       content: TextField(
         controller: _controller,
         autofocus: true,
-        decoration: const InputDecoration(
-          hintText: 'Enter workout name',
-        ),
+        decoration: const InputDecoration(hintText: 'Enter workout name'),
       ),
       actions: [
         TextButton(
@@ -255,8 +252,7 @@ class _CreateWorkoutDialogState
           child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: () =>
-              Navigator.pop(context, _controller.text),
+          onPressed: () => Navigator.pop(context, _controller.text),
           child: const Text('Create'),
         ),
       ],

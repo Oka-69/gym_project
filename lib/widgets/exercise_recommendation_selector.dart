@@ -25,6 +25,7 @@ class _ExerciseRecommendationSelectorState
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final availableMuscles = exerciseRecommendations.keys.toList();
+    final selectedMuscleIndex = availableMuscles.indexOf(_selectedMuscleGroup);
     final rawList = exerciseRecommendations[_selectedMuscleGroup] ?? [];
 
     // Search is limited to the selected muscle group and matches name or muscle.
@@ -97,38 +98,50 @@ class _ExerciseRecommendationSelectorState
             ),
             const SizedBox(height: 14),
             SizedBox(
-              height: 45,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: availableMuscles.length,
-                itemBuilder: (context, index) {
-                  final muscle = availableMuscles[index];
-                  final isSelected = _selectedMuscleGroup == muscle;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: FilterChip(
-                      label: Text(muscle),
-                      selected: isSelected,
-                      selectedColor:
-                          isDark ? Colors.amberAccent : Colors.deepPurple,
-                      labelStyle: TextStyle(
-                        color: isSelected
-                            ? (isDark ? Colors.black : Colors.white)
-                            : (isDark ? Colors.white : Colors.black87),
-                        fontWeight: FontWeight.bold,
+              height: 48,
+              child: Row(
+                children: [
+                  IconButton(
+                    key: const ValueKey('previous-muscle-group'),
+                    tooltip: 'Previous muscle group',
+                    onPressed: selectedMuscleIndex > 0
+                        ? () {
+                            setState(() {
+                              _selectedMuscleGroup =
+                                  availableMuscles[selectedMuscleIndex - 1];
+                            });
+                          }
+                        : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Chip(
+                        key: const ValueKey('selected-muscle-group'),
+                        label: Text(_selectedMuscleGroup),
+                        backgroundColor:
+                            isDark ? Colors.amberAccent : Colors.deepPurple,
+                        labelStyle: TextStyle(
+                          color: isDark ? Colors.black : Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      backgroundColor:
-                          isDark ? const Color(0xFF282834) : Colors.grey[200],
-                      onSelected: (selected) {
-                        // Selecting a category changes which catalogue list is shown.
-                        setState(() {
-                          _selectedMuscleGroup = muscle;
-                        });
-                      },
                     ),
-                  );
-                },
+                  ),
+                  IconButton(
+                    key: const ValueKey('next-muscle-group'),
+                    tooltip: 'Next muscle group',
+                    onPressed: selectedMuscleIndex < availableMuscles.length - 1
+                        ? () {
+                            setState(() {
+                              _selectedMuscleGroup =
+                                  availableMuscles[selectedMuscleIndex + 1];
+                            });
+                          }
+                        : null,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),

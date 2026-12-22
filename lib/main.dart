@@ -1,9 +1,33 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'config/supabase_config.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/theme_notifier.dart';
 
 // Flutter starts here and hands control to the root application widget.
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  const desktopPlatforms = {
+    TargetPlatform.linux,
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+  };
+  if (!kIsWeb && desktopPlatforms.contains(defaultTargetPlatform)) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+
+  if (SupabaseConfig.isConfigured) {
+    await Supabase.initialize(
+      url: SupabaseConfig.url,
+      publishableKey: SupabaseConfig.publishableKey,
+    );
+  }
+
   runApp(const GymRoutineApp());
 }
 
