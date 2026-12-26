@@ -1,16 +1,19 @@
-# Coach AI demo
+# Coach AI backend
 
-The app currently calls Gemini directly for a personal demo; no backend is
-included or deployed.
+The Flutter app sends chat messages and up to 19 previous turns (12,000
+characters total) to the Supabase `coach-ai` Edge Function. The function maps
+user turns to Gemini's `user` role and Coach AI turns to `model`.
 
-1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. Copy `local_ai.example.json` to `local_ai.json` and replace the placeholder
-   with your key. `local_ai.json` is ignored by Git.
-3. Run this from the project root:
+The Gemini API key belongs only in the Supabase project's Edge Function
+secrets as `GEMINI_API_KEY`. Never pass it to Flutter with a `dart-define` or
+store it in an app configuration file.
 
-   ```powershell
-   flutter run --dart-define-from-file=local_ai.json
-   ```
+Deploy function changes from the project root:
 
-The key is embedded in the built app and can be extracted. Don't publish or
-share that build. Set an API usage limit to reduce unexpected charges.
+```powershell
+npx.cmd --yes supabase functions deploy coach-ai --remote=YOUR_PROJECT_REF --use-api
+```
+
+Run the app normally with `flutter run`; the Supabase URL and publishable key
+come from `lib/config/supabase_config.dart` unless overridden with the ignored
+`local_supabase.json` file.

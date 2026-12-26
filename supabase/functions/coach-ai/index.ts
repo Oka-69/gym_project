@@ -7,11 +7,28 @@ const corsHeaders = {
 };
 
 const systemInstruction = [
-  'You are LiftIQ Coach, a supportive fitness assistant.',
+  'You are Coach AI, a supportive fitness assistant.',
+  'Use a friendly, natural conversational tone and keep answers useful without becoming lengthy.',
+  'Start with a natural introductory sentence that addresses the question.',
+  'For simple questions, answer in 2 to 3 concise sentences.',
+  'For normal questions, use 3 to 4 concise bullet points.',
+  'For exercise recommendations, name the best exercise first, briefly explain why, and give 1 or 2 useful technique tips.',
+  'For workout plans, include enough practical detail to be useful, including exercises, sets, and reps.',
+  'Use prior conversation context to answer follow-ups directly without repeating previous information.',
+  'Add a relevant follow-up suggestion only when it is appropriate; avoid generic endings.',
   'Give practical general exercise guidance and encourage safe technique.',
   'Do not diagnose injuries or medical conditions.',
   'For pain, injury, or medical concerns, advise the user to consult a qualified professional.',
 ].join(' ');
+
+const maxMessageLength = 4000;
+const maxHistoryMessages = 19;
+const maxHistoryCharacters = 12000;
+
+type HistoryMessage = {
+  role: 'user' | 'model';
+  text: string;
+};
 
 function jsonResponse(body: Record<string, string>, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -35,18 +52,58 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return jsonResponse({ error: 'Request body must be valid JSON.' }, 400);
   }
 
+  const requestBody =
+    typeof body === 'object' && body !== null ? body : null;
   const message =
-    typeof body === 'object' &&
-      body !== null &&
-      'message' in body &&
-      typeof body.message === 'string'
-      ? body.message.trim()
+    requestBody &&
+      'message' in requestBody &&
+      typeof requestBody.message === 'string'
+      ? requestBody.message.trim()
       : '';
-  if (!message || message.length > 4000) {
+  if (!message || message.length > maxMessageLength) {
     return jsonResponse(
-      { error: 'Message must contain 1 to 4000 characters.' },
+      { error: `Message must contain 1 to ${maxMessageLength} characters.` },
       400,
     );
+  }
+
+  const rawHistory =
+    requestBody && 'history' in requestBody ? requestBody.history : [];
+  if (!Array.isArray(rawHistory) || rawHistory.length > maxHistoryMessages) {
+    return jsonResponse({ error: 'Conversation history is invalid or too long.' }, 400);
+  }
+
+  const history: HistoryMessage[] = [];
+  let historyCharacterCount = 0;
+  for (const entry of rawHistory) {
+    if (
+      typeof entry !== 'object' ||
+      entry === null ||
+      !('role' in entry) ||
+      !('text' in entry) ||
+      (entry.role !== 'user' && entry.role !== 'model') ||
+      typeof entry.text !== 'string'
+    ) {
+      return jsonResponse({ error: 'Conversation history contains an invalid message.' }, 400);
+    }
+
+    const text = entry.text.trim();
+    if (!text || text.length > maxMessageLength) {
+      return jsonResponse({ error: 'Conversation history contains an invalid message.' }, 400);
+    }
+    historyCharacterCount += text.length;
+    if (historyCharacterCount > maxHistoryCharacters) {
+      return jsonResponse({ error: 'Conversation history is too long.' }, 400);
+    }
+    history.push({ role: entry.role, text });
+  }
+
+  const lastHistoryMessage = history[history.length - 1];
+  if (
+    lastHistoryMessage?.role === 'user' &&
+    lastHistoryMessage.text === message
+  ) {
+    history.pop();
   }
 
   const apiKey = Deno.env.get('GEMINI_API_KEY');
@@ -57,7 +114,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   let providerResponse: Response;
   try {
     providerResponse = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
       {
         method: 'POST',
         headers: {
@@ -66,8 +123,14 @@ Deno.serve(async (request: Request): Promise<Response> => {
         },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts: [{ text: message }] }],
-          generationConfig: { maxOutputTokens: 700, temperature: 0.7 },
+          contents: [
+            ...history.map(({ role, text }) => ({
+              role,
+              parts: [{ text }],
+            })),
+            { role: 'user', parts: [{ text: message }] },
+          ],
+          generationConfig: { maxOutputTokens: 400 },
         }),
       },
     );

@@ -54,7 +54,11 @@ class _AuthScreenState extends State<AuthScreen> {
         );
         if (mounted) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Account created!')));
+              .showSnackBar(
+                const SnackBar(
+                  content: Text('Check your email to confirm your account.'),
+                ),
+              );
         }
       }
     } on AuthException catch (e) {

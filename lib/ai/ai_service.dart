@@ -3,72 +3,55 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+enum AIChatRole { user, model }
+
+class AIChatMessage {
+  final AIChatRole role;
+  final String text;
+
+  const AIChatMessage({required this.role, required this.text});
+}
+
 class AIService {
   static const maxMessageLength = 4000;
-  static final _geminiEndpoint = Uri.https(
-    'generativelanguage.googleapis.com',
-    '/v1beta/models/gemini-2.5-flash:generateContent',
-  );
+  static const maxHistoryMessages = 19;
+  static const maxHistoryCharacters = 12000;
 
   final Uri? endpoint;
-  final String geminiApiKey;
   final Map<String, String> Function()? headersProvider;
   final http.Client _client;
 
-  AIService({
-    this.endpoint,
-    this.geminiApiKey = '',
-    this.headersProvider,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  AIService({this.endpoint, this.headersProvider, http.Client? client})
+    : _client = client ?? http.Client();
 
-  Future<String> sendMessage(String message) async {
+  Future<String> sendMessage(
+    String message, {
+    List<AIChatMessage> history = const [],
+  }) async {
     final configuredEndpoint = endpoint;
-    final useDirectGemini = configuredEndpoint == null;
-    if (useDirectGemini && geminiApiKey.isEmpty) {
-      throw const AIServiceException('AI provider is not configured.');
+    if (configuredEndpoint == null) {
+      throw const AIServiceException('AI backend is not configured.');
     }
-    if (message.trim().isEmpty || message.length > maxMessageLength) {
+    final latestMessage = message.trim();
+    if (latestMessage.isEmpty || latestMessage.length > maxMessageLength) {
       throw const AIServiceException('Message is empty or too long.');
     }
 
-    final requestBody = useDirectGemini
-        ? {
-            'system_instruction': {
-              'parts': [
-                {
-                  'text':
-                      'You are LiftIQ Coach, a supportive fitness assistant. '
-                      'Give practical general exercise guidance and encourage '
-                      'safe technique. Do not diagnose injuries or medical '
-                      'conditions. For pain, injury, or medical concerns, '
-                      'advise the user to consult a qualified professional.',
-                },
-              ],
-            },
-            'contents': [
-              {
-                'role': 'user',
-                'parts': [
-                  {'text': message.trim()},
-                ],
-              },
-            ],
-            'generationConfig': {'maxOutputTokens': 700, 'temperature': 0.7},
-          }
-        : {'message': message.trim()};
+    final requestBody = {
+      'message': latestMessage,
+      'history': _limitedHistory(
+        history,
+        latestMessage,
+      ).map((entry) => {'role': entry.role.name, 'text': entry.text}).toList(),
+    };
     final headers = <String, String>{'Content-Type': 'application/json'};
-    if (useDirectGemini) {
-      headers['x-goog-api-key'] = geminiApiKey;
-    } else {
-      headers.addAll(headersProvider?.call() ?? const {});
-    }
+    headers.addAll(headersProvider?.call() ?? const {});
 
     final http.Response response;
     try {
       response = await _client
           .post(
-            configuredEndpoint ?? _geminiEndpoint,
+            configuredEndpoint,
             headers: headers,
             body: jsonEncode(requestBody),
           )
@@ -97,9 +80,7 @@ class AIService {
       );
     }
 
-    final reply = useDirectGemini
-        ? _geminiReply(decoded)
-        : decoded['reply'] is String
+    final reply = decoded['reply'] is String
         ? decoded['reply'] as String
         : null;
     if (reply == null || reply.trim().isEmpty) {
@@ -109,23 +90,48 @@ class AIService {
     return reply.trim();
   }
 
-  String? _geminiReply(Map<String, dynamic> response) {
-    final candidates = response['candidates'];
-    if (candidates is! List || candidates.isEmpty) return null;
+  List<AIChatMessage> _limitedHistory(
+    List<AIChatMessage> history,
+    String latestMessage,
+  ) {
+    final normalized = <AIChatMessage>[];
+    for (final entry in history) {
+      final text = entry.text.trim();
+      if (text.isEmpty) continue;
+      normalized.add(
+        AIChatMessage(
+          role: entry.role,
+          text: text.length <= maxMessageLength
+              ? text
+              : text.substring(0, maxMessageLength),
+        ),
+      );
+    }
 
-    final firstCandidate = candidates.first;
-    if (firstCandidate is! Map<String, dynamic>) return null;
-    final content = firstCandidate['content'];
-    if (content is! Map<String, dynamic>) return null;
-    final parts = content['parts'];
-    if (parts is! List) return null;
+    if (normalized.isNotEmpty &&
+        normalized.last.role == AIChatRole.user &&
+        normalized.last.text == latestMessage) {
+      normalized.removeLast();
+    }
 
-    return parts
-        .whereType<Map<String, dynamic>>()
-        .map((part) => part['text'])
-        .whereType<String>()
-        .join()
-        .trim();
+    final firstRecentIndex = normalized.length > maxHistoryMessages
+        ? normalized.length - maxHistoryMessages
+        : 0;
+    final recent = normalized.sublist(firstRecentIndex);
+    final selected = <AIChatMessage>[];
+    var characterCount = 0;
+    for (var index = recent.length - 1; index >= 0; index--) {
+      final entry = recent[index];
+      if (characterCount + entry.text.length > maxHistoryCharacters) break;
+      selected.add(entry);
+      characterCount += entry.text.length;
+    }
+
+    final limited = selected.reversed.toList();
+    if (limited.isNotEmpty && limited.first.role == AIChatRole.model) {
+      limited.removeAt(0);
+    }
+    return limited;
   }
 
   void close() {

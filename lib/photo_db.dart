@@ -26,29 +26,71 @@ class ProgressPhoto {
   String get dateLabel => date.toString().substring(0, 16);
 }
 
+class PersistedCoachMessage {
+  final int id;
+  final String sender;
+  final String text;
+
+  const PersistedCoachMessage({
+    required this.id,
+    required this.sender,
+    required this.text,
+  });
+
+  factory PersistedCoachMessage.fromMap(Map<String, Object?> map) {
+    return PersistedCoachMessage(
+      id: map['id'] as int,
+      sender: map['sender'] as String,
+      text: map['text'] as String,
+    );
+  }
+}
+
 class PhotoDb {
   static Database? _db;
 
   static Future<Database> get database async {
     return _db ??= await openDatabase(
       p.join(await getDatabasesPath(), 'liftiq.db'),
-      version: 1,
-      onCreate: (db, version) {
-        return db.execute(
+      version: 2,
+      onCreate: (db, version) async {
+        await db.execute(
           'CREATE TABLE progress_photos('
           'id INTEGER PRIMARY KEY AUTOINCREMENT, '
           'path TEXT NOT NULL, '
           'created_at TEXT NOT NULL)',
         );
+        await _createCoachChatTable(db);
       },
-      onOpen: (db) {
-        return db.execute(
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createCoachChatTable(db);
+        }
+      },
+      onOpen: (db) async {
+        await db.execute(
           'CREATE TABLE IF NOT EXISTS progress_photos('
           'id INTEGER PRIMARY KEY AUTOINCREMENT, '
           'path TEXT NOT NULL, '
           'created_at TEXT NOT NULL)',
         );
+        await _createCoachChatTable(db);
       },
+    );
+  }
+
+  static Future<void> _createCoachChatTable(Database db) async {
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS coach_chat_messages('
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'user_id TEXT NOT NULL, '
+      'sender TEXT NOT NULL CHECK(sender IN (\'user\', \'assistant\')), '
+      'text TEXT NOT NULL, '
+      'created_at TEXT NOT NULL)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS coach_chat_messages_user_order '
+      'ON coach_chat_messages(user_id, id)',
     );
   }
 
@@ -61,6 +103,64 @@ class PhotoDb {
     final db = await database;
     final rows = await db.query('progress_photos', orderBy: 'created_at DESC');
     return rows.map(ProgressPhoto.fromMap).toList();
+  }
+
+  static Future<List<PersistedCoachMessage>> coachMessagesForUser(
+    String userId,
+  ) async {
+    if (userId.isEmpty) {
+      throw ArgumentError.value(userId, 'userId', 'User ID cannot be empty');
+    }
+
+    final db = await database;
+    final rows = await db.query(
+      'coach_chat_messages',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'id ASC',
+    );
+    return rows.map(PersistedCoachMessage.fromMap).toList(growable: false);
+  }
+
+  static Future<void> saveCoachMessage({
+    required String userId,
+    required String sender,
+    required String text,
+  }) async {
+    if (userId.isEmpty) {
+      throw ArgumentError.value(userId, 'userId', 'User ID cannot be empty');
+    }
+    if (sender != 'user' && sender != 'assistant') {
+      throw ArgumentError.value(
+        sender,
+        'sender',
+        'Sender must be user or assistant',
+      );
+    }
+    if (text.isEmpty) {
+      throw ArgumentError.value(text, 'text', 'Message cannot be empty');
+    }
+
+    final db = await database;
+    await db.insert('coach_chat_messages', {
+      'user_id': userId,
+      'sender': sender,
+      'text': text,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  static Future<void> clearCoachMessagesForUser(String userId) async {
+    if (userId.isEmpty) {
+      throw ArgumentError.value(userId, 'userId', 'User ID cannot be empty');
+    }
+
+    final db = await database;
+    await db.delete(
+      'coach_chat_messages',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+    );
   }
 
   static Future<void> delete(ProgressPhoto photo) async {
