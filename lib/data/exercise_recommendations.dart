@@ -163,6 +163,13 @@ final Map<String, List<Exercise>> exerciseRecommendations = {
       sets: [],
     ),
     Exercise(
+      name: 'Goblet Squat',
+      targetMuscle: 'Quads & Glutes',
+      imageUrl: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Goblet_Squat/0.jpg',
+      instructions: 'Hold a dumbbell at your chest, brace your torso, and squat between your hips with knees tracking over your toes. Stand back up while keeping your chest lifted.',
+      sets: [],
+    ),
+    Exercise(
       name: 'Romanian Deadlift',
       targetMuscle: 'Hamstrings & Glutes',
       imageUrl: 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Romanian_Deadlift/0.jpg',
