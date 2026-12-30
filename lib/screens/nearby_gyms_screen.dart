@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
 
 // Shows the user's GPS position and the gyms around it.
 class NearbyGymsScreen extends StatefulWidget {
@@ -15,8 +16,6 @@ class NearbyGymsScreen extends StatefulWidget {
 }
 
 class _NearbyGymsScreenState extends State<NearbyGymsScreen> {
-  static const _placesKey = String.fromEnvironment('PLACES_API_KEY');
-
   LatLng? _me;
   List<_Gym> _gyms = [];
   String? _error;
@@ -71,57 +70,78 @@ class _NearbyGymsScreenState extends State<NearbyGymsScreen> {
     );
   }
 
-  // Google Places API (New), Nearby Search.
+  // OpenStreetMap's public Overpass endpoint for nearby gym data.
   Future<List<_Gym>> _findGyms(LatLng me) async {
-    if (_placesKey.isEmpty) throw 'PLACES_API_KEY is missing.';
-
+    final query =
+        '''
+[out:json][timeout:25];
+(
+  nwr["leisure"="fitness_centre"](around:5000,${me.latitude},${me.longitude});
+  nwr["sport"="fitness"](around:5000,${me.latitude},${me.longitude});
+);
+out center tags;
+''';
     final response = await http
         .post(
-          Uri.parse('https://places.googleapis.com/v1/places:searchNearby'),
+          Uri.parse('https://overpass-api.de/api/interpreter'),
           headers: {
-            'Content-Type': 'application/json',
-            'X-Goog-Api-Key': _placesKey,
-            'X-Goog-FieldMask':
-                'places.displayName,places.formattedAddress,places.location',
+            'Accept': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'User-Agent': 'LiftIQ/0.1.0 (Android)',
           },
-          body: jsonEncode({
-            'includedTypes': ['gym'],
-            'maxResultCount': 15,
-            'rankPreference': 'DISTANCE',
-            'locationRestriction': {
-              'circle': {
-                'center': {'latitude': me.latitude, 'longitude': me.longitude},
-                'radius': 5000.0,
-              },
-            },
-          }),
+          body: {'data': query},
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(const Duration(seconds: 30));
 
     if (response.statusCode != 200) {
-      throw 'Places error ${response.statusCode}: ${response.body}';
+      throw 'OpenStreetMap search failed (HTTP ${response.statusCode}).';
     }
 
-    final data = jsonDecode(utf8.decode(response.bodyBytes));
-    final places = (data['places'] as List?) ?? [];
+    final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+    final elements = data['elements'] as List? ?? const [];
+    final gymsById = <String, _Gym>{};
 
-    return places.map((place) {
-      final point = LatLng(
-        (place['location']['latitude'] as num).toDouble(),
-        (place['location']['longitude'] as num).toDouble(),
-      );
-      return _Gym(
-        name: place['displayName']?['text'] ?? 'Gym',
-        address: place['formattedAddress'] ?? '',
-        point: point,
-        meters: Geolocator.distanceBetween(
-          me.latitude,
-          me.longitude,
-          point.latitude,
-          point.longitude,
+    for (final element in elements) {
+      if (element is! Map<String, dynamic>) continue;
+      final tags = element['tags'];
+      if (tags is! Map<String, dynamic>) continue;
+      final coordinates = element['type'] == 'node'
+          ? element
+          : element['center'];
+      if (coordinates is! Map<String, dynamic>) continue;
+
+      final latitude = coordinates['lat'];
+      final longitude = coordinates['lon'];
+      if (latitude is! num || longitude is! num) continue;
+
+      final point = LatLng(latitude.toDouble(), longitude.toDouble());
+      final address = [
+        tags['addr:street'],
+        tags['addr:housenumber'],
+        tags['addr:city'],
+      ].whereType<String>().where((part) => part.isNotEmpty).join(', ');
+      final id = '${element['type']}/${element['id']}';
+      gymsById.putIfAbsent(
+        id,
+        () => _Gym(
+          name: (tags['name'] as String?)?.trim().isNotEmpty == true
+              ? (tags['name'] as String).trim()
+              : 'Unnamed gym',
+          address: address,
+          point: point,
+          meters: Geolocator.distanceBetween(
+            me.latitude,
+            me.longitude,
+            point.latitude,
+            point.longitude,
+          ),
         ),
       );
-    }).toList();
+    }
+
+    final gyms = gymsById.values.toList()
+      ..sort((first, second) => first.meters.compareTo(second.meters));
+    return gyms;
   }
 
   @override
@@ -143,17 +163,47 @@ class _NearbyGymsScreenState extends State<NearbyGymsScreen> {
             const Expanded(child: Center(child: CircularProgressIndicator())),
           if (me != null) ...[
             Expanded(
-              child: GoogleMap(
-                initialCameraPosition: CameraPosition(target: me, zoom: 13),
-                myLocationEnabled: true,
-                markers: {
-                  for (var i = 0; i < _gyms.length; i++)
-                    Marker(
-                      markerId: MarkerId('$i'),
-                      position: _gyms[i].point,
-                      infoWindow: InfoWindow(title: _gyms[i].name),
+              child: FlutterMap(
+                options: MapOptions(initialCenter: me, initialZoom: 13),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.example.gym_project',
+                    maxNativeZoom: 19,
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: me,
+                        width: 42,
+                        height: 42,
+                        child: const Icon(
+                          Icons.my_location,
+                          color: Colors.blue,
+                          size: 30,
+                        ),
+                      ),
+                      for (final gym in _gyms)
+                        Marker(
+                          point: gym.point,
+                          width: 42,
+                          height: 42,
+                          child: const Icon(
+                            Icons.fitness_center,
+                            color: Colors.deepPurple,
+                            size: 28,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SafeArea(
+                    child: SimpleAttributionLayer.singleLink(
+                      text: '© OpenStreetMap contributors',
+                      alignment: Alignment.bottomRight,
                     ),
-                },
+                  ),
+                ],
               ),
             ),
             Expanded(

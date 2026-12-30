@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_project/models/workout_session.dart';
 import 'package:gym_project/photo_db.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -45,5 +46,49 @@ void main() {
       (await PhotoDb.coachMessagesForUser(otherUserId)).single.text,
       'A separate conversation.',
     );
+  });
+
+  test('stores completed workout history across app restarts', () async {
+    final workoutName =
+        'Persistence test ${DateTime.now().microsecondsSinceEpoch}';
+    addTearDown(() => PhotoDb.clearWorkoutHistoryForName(workoutName));
+
+    await PhotoDb.saveWorkoutSession(
+      WorkoutSession(
+        workoutName: workoutName,
+        completedAt: DateTime(2026, 1, 2, 10, 30),
+        duration: const Duration(minutes: 42, seconds: 15),
+        exerciseResults: [
+          WorkoutExerciseResult(
+            exerciseName: 'Squat',
+            sets: const [
+              WorkoutSetResult(
+                setNumber: 1,
+                weight: 80,
+                reps: 8,
+                isCompleted: true,
+              ),
+              WorkoutSetResult(
+                setNumber: 2,
+                weight: null,
+                reps: null,
+                isCompleted: false,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final history = await PhotoDb.workoutHistory();
+    final saved = history.singleWhere(
+      (session) => session.workoutName == workoutName,
+    );
+
+    expect(saved.duration, const Duration(minutes: 42, seconds: 15));
+    expect(saved.completedSets, 1);
+    expect(saved.totalSets, 2);
+    expect(saved.totalVolumeKg, 640);
+    expect(saved.exerciseResults.single.exerciseName, 'Squat');
   });
 }

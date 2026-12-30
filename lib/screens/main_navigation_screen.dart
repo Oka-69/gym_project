@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../photo_db.dart';
 import '../data/exercise_recommendations.dart';
 import '../models/workout_day.dart';
 import '../models/workout_session.dart';
 import 'home_screen.dart';
 import 'main_workout_screen.dart';
+import 'nearby_gyms_screen.dart';
 import 'progress_screen.dart';
 import '../progress_photo_screen.dart';
 
@@ -20,6 +22,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
   bool _showingWorkout = false;
   bool _hasOpenedPhotos = false;
+  bool _hasOpenedGyms = false;
   int _selectedWorkoutIndex = 0;
 
   final List<WorkoutSession> _completedWorkouts = [];
@@ -57,11 +60,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ),
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadWorkoutHistory();
+  }
+
+  Future<void> _loadWorkoutHistory() async {
+    try {
+      final savedWorkouts = await PhotoDb.workoutHistory();
+      if (!mounted) return;
+      setState(() {
+        _completedWorkouts
+          ..clear()
+          ..addAll(savedWorkouts);
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Could not load workout history: $error\n$stackTrace');
+    }
+  }
+
   // Keep the newest completed session at the beginning of the history list.
-  void _recordWorkout(WorkoutSession session) {
+  Future<void> _recordWorkout(WorkoutSession session) async {
     setState(() {
       _completedWorkouts.insert(0, session);
     });
+    try {
+      await PhotoDb.saveWorkoutSession(session);
+    } catch (error, stackTrace) {
+      debugPrint('Could not save workout history: $error\n$stackTrace');
+    }
   }
 
   void _startWorkout(int index) {
@@ -176,6 +204,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 _hasOpenedPhotos
                     ? const ProgressPhotoScreen()
                     : const SizedBox.shrink(),
+                _hasOpenedGyms
+                    ? const NearbyGymsScreen()
+                    : const SizedBox.shrink(),
               ],
             ),
       bottomNavigationBar: _showingWorkout
@@ -186,6 +217,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 setState(() {
                   _selectedIndex = index;
                   if (index == 2) _hasOpenedPhotos = true;
+                  if (index == 3) _hasOpenedGyms = true;
                 });
               },
               destinations: const [
@@ -203,6 +235,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   icon: Icon(Icons.photo_library_outlined),
                   selectedIcon: Icon(Icons.photo_library),
                   label: 'Photos',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.location_on_outlined),
+                  selectedIcon: Icon(Icons.location_on),
+                  label: 'Nearby',
                 ),
               ],
             ),

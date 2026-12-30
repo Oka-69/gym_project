@@ -1,7 +1,10 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+
+import 'models/workout_session.dart';
 
 class ProgressPhoto {
   final int? id;
@@ -52,7 +55,7 @@ class PhotoDb {
   static Future<Database> get database async {
     return _db ??= await openDatabase(
       p.join(await getDatabasesPath(), 'liftiq.db'),
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute(
           'CREATE TABLE progress_photos('
@@ -61,10 +64,14 @@ class PhotoDb {
           'created_at TEXT NOT NULL)',
         );
         await _createCoachChatTable(db);
+        await _createWorkoutHistoryTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createCoachChatTable(db);
+        }
+        if (oldVersion < 3) {
+          await _createWorkoutHistoryTable(db);
         }
       },
       onOpen: (db) async {
@@ -75,7 +82,57 @@ class PhotoDb {
           'created_at TEXT NOT NULL)',
         );
         await _createCoachChatTable(db);
+        await _createWorkoutHistoryTable(db);
       },
+    );
+  }
+
+  static Future<void> _createWorkoutHistoryTable(Database db) async {
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS workout_history('
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'workout_name TEXT NOT NULL, '
+      'completed_at TEXT NOT NULL, '
+      'session_json TEXT NOT NULL)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS workout_history_completed_at '
+      'ON workout_history(completed_at DESC)',
+    );
+  }
+
+  static Future<void> saveWorkoutSession(WorkoutSession session) async {
+    final db = await database;
+    await db.insert('workout_history', {
+      'workout_name': session.workoutName,
+      'completed_at': session.completedAt.toIso8601String(),
+      'session_json': jsonEncode(session.toMap()),
+    });
+  }
+
+  static Future<List<WorkoutSession>> workoutHistory() async {
+    final db = await database;
+    final rows = await db.query(
+      'workout_history',
+      orderBy: 'completed_at DESC, id DESC',
+    );
+    return rows
+        .map(
+          (row) => WorkoutSession.fromMap(
+            Map<String, Object?>.from(
+              jsonDecode(row['session_json'] as String) as Map,
+            ),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  static Future<void> clearWorkoutHistoryForName(String workoutName) async {
+    final db = await database;
+    await db.delete(
+      'workout_history',
+      where: 'workout_name = ?',
+      whereArgs: [workoutName],
     );
   }
 
