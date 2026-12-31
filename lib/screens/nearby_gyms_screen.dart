@@ -76,8 +76,12 @@ class _NearbyGymsScreenState extends State<NearbyGymsScreen> {
         '''
 [out:json][timeout:25];
 (
+  nwr["amenity"="gym"](around:5000,${me.latitude},${me.longitude});
+  nwr["amenity"="fitness_centre"](around:5000,${me.latitude},${me.longitude});
   nwr["leisure"="fitness_centre"](around:5000,${me.latitude},${me.longitude});
   nwr["sport"="fitness"](around:5000,${me.latitude},${me.longitude});
+  nwr["sport"="gymnastics"](around:5000,${me.latitude},${me.longitude});
+  nwr["shop"="sports"]["sport"](around:5000,${me.latitude},${me.longitude});
 );
 out center tags;
 ''';
@@ -115,18 +119,21 @@ out center tags;
       if (latitude is! num || longitude is! num) continue;
 
       final point = LatLng(latitude.toDouble(), longitude.toDouble());
+      final name = [tags['name'], tags['brand'], tags['operator']]
+          .whereType<String>()
+          .firstWhere((value) => value.trim().isNotEmpty, orElse: () => 'Gym')
+          .trim();
       final address = [
-        tags['addr:street'],
         tags['addr:housenumber'],
+        tags['addr:street'],
         tags['addr:city'],
+        tags['addr:postcode'],
       ].whereType<String>().where((part) => part.isNotEmpty).join(', ');
       final id = '${element['type']}/${element['id']}';
       gymsById.putIfAbsent(
         id,
         () => _Gym(
-          name: (tags['name'] as String?)?.trim().isNotEmpty == true
-              ? (tags['name'] as String).trim()
-              : 'Unnamed gym',
+          name: name,
           address: address,
           point: point,
           meters: Geolocator.distanceBetween(
