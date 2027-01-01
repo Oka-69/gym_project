@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_project/models/workout_session.dart';
+import 'package:gym_project/models/exercise.dart';
+import 'package:gym_project/models/exercise_set.dart';
+import 'package:gym_project/models/workout_day.dart';
 import 'package:gym_project/photo_db.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -90,5 +93,42 @@ void main() {
     expect(saved.totalSets, 2);
     expect(saved.totalVolumeKg, 640);
     expect(saved.exerciseResults.single.exerciseName, 'Squat');
+  });
+
+  test('stores workout plans across app restarts', () async {
+    final planName = 'Plan test ${DateTime.now().microsecondsSinceEpoch}';
+    addTearDown(() async {
+      await PhotoDb.saveWorkoutPlans([]);
+    });
+
+    await PhotoDb.saveWorkoutPlans([
+      WorkoutDay(
+        title: planName,
+        subtitle: 'Custom Workout',
+        exercises: [
+          Exercise(
+            name: 'Bench Press',
+            targetMuscle: 'Chest',
+            imageUrl: '',
+            instructions: '',
+            sets: [
+              ExerciseSet(
+                setNumber: 1,
+                weight: 60,
+                reps: 10,
+                isCompleted: true,
+              ),
+            ],
+          ),
+        ],
+      ),
+    ]);
+
+    final plans = await PhotoDb.workoutPlans();
+    expect(plans, isNotNull);
+    expect(plans!.single.title, planName);
+    expect(plans.single.exercises.single.name, 'Bench Press');
+    expect(plans.single.exercises.single.sets.single.weight, 60);
+    expect(plans.single.exercises.single.sets.single.reps, 10);
   });
 }

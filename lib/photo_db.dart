@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'models/workout_session.dart';
+import 'models/workout_day.dart';
 
 class ProgressPhoto {
   final int? id;
@@ -55,7 +56,7 @@ class PhotoDb {
   static Future<Database> get database async {
     return _db ??= await openDatabase(
       p.join(await getDatabasesPath(), 'liftiq.db'),
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute(
           'CREATE TABLE progress_photos('
@@ -65,6 +66,7 @@ class PhotoDb {
         );
         await _createCoachChatTable(db);
         await _createWorkoutHistoryTable(db);
+        await _createWorkoutPlansTable(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -72,6 +74,9 @@ class PhotoDb {
         }
         if (oldVersion < 3) {
           await _createWorkoutHistoryTable(db);
+        }
+        if (oldVersion < 4) {
+          await _createWorkoutPlansTable(db);
         }
       },
       onOpen: (db) async {
@@ -83,8 +88,45 @@ class PhotoDb {
         );
         await _createCoachChatTable(db);
         await _createWorkoutHistoryTable(db);
+        await _createWorkoutPlansTable(db);
       },
     );
+  }
+
+  static Future<void> _createWorkoutPlansTable(Database db) async {
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS workout_plans('
+      'id INTEGER PRIMARY KEY CHECK(id = 1), '
+      'plans_json TEXT NOT NULL)',
+    );
+  }
+
+  static Future<void> saveWorkoutPlans(List<WorkoutDay> plans) async {
+    final db = await database;
+    await db.insert('workout_plans', {
+      'id': 1,
+      'plans_json': jsonEncode(
+        plans.map((workout) => workout.toMap()).toList(),
+      ),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  static Future<List<WorkoutDay>?> workoutPlans() async {
+    final db = await database;
+    final rows = await db.query(
+      'workout_plans',
+      where: 'id = ?',
+      whereArgs: [1],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+
+    final decoded = jsonDecode(rows.first['plans_json'] as String) as List;
+    return decoded
+        .map(
+          (plan) => WorkoutDay.fromMap(Map<String, Object?>.from(plan as Map)),
+        )
+        .toList(growable: false);
   }
 
   static Future<void> _createWorkoutHistoryTable(Database db) async {

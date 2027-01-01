@@ -6,12 +6,14 @@ class ExerciseCard extends StatefulWidget {
   final Exercise exercise;
   final VoidCallback onSetCompleted;
   final VoidCallback onDelete;
+  final VoidCallback onChanged;
 
   const ExerciseCard({
     super.key,
     required this.exercise,
     required this.onSetCompleted,
     required this.onDelete,
+    required this.onChanged,
   });
 
   @override
@@ -21,6 +23,7 @@ class ExerciseCard extends StatefulWidget {
 class _ExerciseCardState extends State<ExerciseCard> {
   void _addSet() {
     setState(widget.exercise.addSet);
+    widget.onChanged();
   }
 
   Future<void> _showInstructionModal() async {
@@ -300,6 +303,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
                               weight != null && weight.isFinite && weight >= 0
                               ? weight
                               : null;
+                          widget.onChanged();
                         },
                       ),
                     ),
@@ -315,6 +319,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
                           setInfo.reps = reps != null && reps >= 0
                               ? reps
                               : null;
+                          widget.onChanged();
                         },
                       ),
                     ),
@@ -328,6 +333,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
                           setState(() {
                             setInfo.isCompleted = value ?? false;
                           });
+                          widget.onChanged();
 
                           if (setInfo.isCompleted) {
                             widget.onSetCompleted();

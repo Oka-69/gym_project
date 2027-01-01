@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../models/workout_day.dart';
 import '../models/workout_session.dart';
 import '../theme/theme_notifier.dart';
@@ -14,6 +16,7 @@ class MainWorkoutScreen extends StatefulWidget {
   final int initialDayIndex;
   final VoidCallback onExit;
   final ValueChanged<WorkoutSession> onWorkoutFinished;
+  final VoidCallback onWorkoutChanged;
 
   const MainWorkoutScreen({
     super.key,
@@ -21,6 +24,7 @@ class MainWorkoutScreen extends StatefulWidget {
     required this.initialDayIndex,
     required this.onExit,
     required this.onWorkoutFinished,
+    required this.onWorkoutChanged,
   });
 
   @override
@@ -101,9 +105,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Finish Workout?'),
-        content: const Text(
-          'Are you sure you want to finish this workout?',
-        ),
+        content: const Text('Are you sure you want to finish this workout?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -204,6 +206,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
             setState(() {
               workout.exercises.add(addedExercise);
             });
+            widget.onWorkoutChanged();
 
             Navigator.pop(context);
 
@@ -224,6 +227,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
                     setState(() {
                       workout.exercises.remove(addedExercise);
                     });
+                    widget.onWorkoutChanged();
                   },
                 ),
               ),
@@ -254,10 +258,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
         ),
         title: const Text(
           'LIFTIQ WORKOUT',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.2),
         ),
         centerTitle: true,
         backgroundColor: isDark ? const Color(0xFF1E1E24) : Colors.white,
@@ -284,8 +285,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
             ),
             tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
             onPressed: () {
-              themeNotifier.value =
-                  isDark ? ThemeMode.light : ThemeMode.dark;
+              themeNotifier.value = isDark ? ThemeMode.light : ThemeMode.dark;
             },
           ),
         ],
@@ -318,8 +318,9 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
                     ),
                     selected: isSelected,
                     selectedColor: Theme.of(context).primaryColor,
-                    backgroundColor:
-                        isDark ? const Color(0xFF1E1E24) : Colors.grey[200],
+                    backgroundColor: isDark
+                        ? const Color(0xFF1E1E24)
+                        : Colors.grey[200],
                     onSelected: (selected) {
                       if (selected) {
                         setState(() {
@@ -337,10 +338,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
 
           // Day Header
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -372,11 +370,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
                     ),
                   ),
                   onPressed: () => _openExerciseSelectorModal(context),
-                  icon: const Icon(
-                    Icons.add,
-                    size: 18,
-                    color: Colors.white,
-                  ),
+                  icon: const Icon(Icons.add, size: 18, color: Colors.white),
                   label: const Text(
                     'Add Exercise',
                     style: TextStyle(color: Colors.white),
@@ -390,10 +384,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
 
           // Rest Duration Selector
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 10,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -456,8 +447,10 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
                     setState(() {
                       currentDay.exercises.remove(exercise);
                     });
+                    widget.onWorkoutChanged();
                   },
                   exercise: exercise,
+                  onChanged: widget.onWorkoutChanged,
                   onSetCompleted: () {
                     _startRestTimer(exercise.name);
                   },
@@ -469,10 +462,7 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
       ),
       bottomNavigationBar: _isTimerActive
           ? Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF282834) : Colors.white,
                 boxShadow: [
@@ -521,7 +511,9 @@ class _MainWorkoutScreenState extends State<MainWorkoutScreen> {
       selectedColor: primary,
       backgroundColor: isDark ? const Color(0xFF282834) : Colors.grey[200],
       side: BorderSide(
-        color: isSelected ? primary : (isDark ? Colors.white12 : Colors.black12),
+        color: isSelected
+            ? primary
+            : (isDark ? Colors.white12 : Colors.black12),
       ),
       onSelected: (selected) {
         if (selected) {

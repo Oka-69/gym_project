@@ -28,6 +28,7 @@ void main() {
               exercise: exercise,
               onSetCompleted: onSetCompleted,
               onDelete: () {},
+              onChanged: () {},
             ),
           ),
         ),

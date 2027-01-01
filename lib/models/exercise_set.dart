@@ -11,4 +11,20 @@ class ExerciseSet {
     required this.reps,
     this.isCompleted = false,
   });
+
+  Map<String, Object?> toMap() => {
+    'setNumber': setNumber,
+    'weight': weight,
+    'reps': reps,
+    'isCompleted': isCompleted,
+  };
+
+  factory ExerciseSet.fromMap(Map<String, Object?> map) {
+    return ExerciseSet(
+      setNumber: map['setNumber'] as int,
+      weight: (map['weight'] as num?)?.toDouble(),
+      reps: map['reps'] as int?,
+      isCompleted: map['isCompleted'] as bool? ?? false,
+    );
+  }
 }

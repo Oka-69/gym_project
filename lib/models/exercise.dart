@@ -28,6 +28,28 @@ class Exercise {
     );
   }
 
+  Map<String, Object?> toMap() => {
+    'name': name,
+    'targetMuscle': targetMuscle,
+    'imageUrl': imageUrl,
+    'instructions': instructions,
+    'sets': sets.map((set) => set.toMap()).toList(),
+  };
+
+  factory Exercise.fromMap(Map<String, Object?> map) {
+    return Exercise(
+      name: map['name'] as String,
+      targetMuscle: map['targetMuscle'] as String,
+      imageUrl: map['imageUrl'] as String,
+      instructions: map['instructions'] as String,
+      sets: (map['sets'] as List)
+          .map(
+            (set) => ExerciseSet.fromMap(Map<String, Object?>.from(set as Map)),
+          )
+          .toList(),
+    );
+  }
+
   void addSet() {
     final highestSetNumber = sets.fold<int>(
       0,

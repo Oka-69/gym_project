@@ -64,6 +64,29 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     _loadWorkoutHistory();
+    _loadWorkoutPlans();
+  }
+
+  Future<void> _loadWorkoutPlans() async {
+    try {
+      final savedPlans = await PhotoDb.workoutPlans();
+      if (savedPlans == null || !mounted) return;
+      setState(() {
+        _workouts
+          ..clear()
+          ..addAll(savedPlans);
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Could not load workout plans: $error\n$stackTrace');
+    }
+  }
+
+  Future<void> _saveWorkoutPlans() async {
+    try {
+      await PhotoDb.saveWorkoutPlans(_workouts);
+    } catch (error, stackTrace) {
+      debugPrint('Could not save workout plans: $error\n$stackTrace');
+    }
   }
 
   Future<void> _loadWorkoutHistory() async {
@@ -107,7 +130,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   }
 
   // Validate the name before adding a new in-memory workout plan.
-  void _createWorkout(String name) {
+  Future<void> _createWorkout(String name) async {
     if (name.trim().isEmpty) return;
 
     if (_workouts.any(
@@ -130,7 +153,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     setState(() {
       _workouts.add(newWorkout);
     });
+    await _saveWorkoutPlans();
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Workout created successfully'),
@@ -167,6 +192,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         _showingWorkout = false;
         _selectedIndex = 0;
       });
+      await _saveWorkoutPlans();
     }
   }
 
@@ -189,6 +215,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               initialDayIndex: _selectedWorkoutIndex,
               onExit: _goHome,
               onWorkoutFinished: _recordWorkout,
+              onWorkoutChanged: _saveWorkoutPlans,
             )
           : IndexedStack(
               index: _selectedIndex,
